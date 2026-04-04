@@ -1,0 +1,8 @@
+streamlit
+youtube-transcript-api
+deep-translator
+gTTS
+requests
+pydub
+yt-dlp
+SpeechRecognition
