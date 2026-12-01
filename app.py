@@ -1,3 +1,5 @@
+import time
+
 import streamlit as st
 import re
 import requests
@@ -17,6 +19,10 @@ if "audio_file" not in st.session_state:
 
 if "translated_text" not in st.session_state:
     st.session_state.translated_text = ""
+
+if "history" not in st.session_state:
+    st.session_state.history = []
+
 
 # ─────────── UI STYLE ───────────
 st.markdown("""
@@ -148,6 +154,21 @@ def text_to_audio(text, lang):
 
     except Exception as e:
         return f"Error: {str(e)}"
+    
+def generate_bullets(text):
+    sentences = text.split(".")
+    return "\n".join([f"• {s.strip()}" for s in sentences[:6] if s.strip()])
+
+def simulate_subtitles(text):
+    st.subheader("🎞 Live Subtitles")
+    placeholder = st.empty()
+
+    words = text.split()
+
+    for i in range(0, min(len(words), 80), 6):
+        line = " ".join(words[i:i+6])
+        placeholder.markdown(f"### {line}")
+        time.sleep(0.4)
 
 # ─────────── INPUT UI ───────────
 
@@ -187,7 +208,7 @@ if translate_btn:
             st.success("✅ Transcript Ready")
 
             st.subheader("📄 Original Transcript")
-            st.text_area("", transcript[:3000], height=200)
+            st.text_area("", transcript[:3000], height=300)
 
             with st.spinner("🌍 Translating..."):
                 translated = translate_text(transcript, lang_trans)
@@ -195,7 +216,7 @@ if translate_btn:
             st.session_state.translated_text = translated
 
             st.subheader(f"🌐 Translated ({lang_name})")
-            st.text_area("", translated[:3000], height=200)
+            st.text_area("", translated[:3000], height=300)
 
             st.download_button(
                 "⬇ Download Text",
@@ -203,10 +224,20 @@ if translate_btn:
                 file_name="translated.txt"
             )
 
+          # BULLETS
+            st.subheader("📌 Key Points")
+            bullets = generate_bullets(translated)
+            st.text_area("", bullets, height=300)
+
+            # HISTORY
+            st.session_state.history.append({
+                "url": url,
+                "lang": lang_name
+            })
+
 # ─────────── AUDIO SECTION ───────────
 
 if st.session_state.translated_text:
-
     if st.button("🎧 Convert to Audio"):
         with st.spinner("🔊 Generating audio..."):
 
@@ -216,7 +247,7 @@ if st.session_state.translated_text:
                 st.error(audio_file)
             else:
                 st.session_state.audio_file = audio_file
-
+    
 # ─────────── SHOW AUDIO ───────────
 
 if st.session_state.audio_file:
@@ -230,3 +261,15 @@ if st.session_state.audio_file:
             f,
             file_name="translated_audio.mp3"
         )
+
+
+# ───────── HISTORY ─────────
+if st.session_state.history:
+
+    st.subheader("🕘 Search History")
+
+    for item in st.session_state.history[::-1]:
+        st.write(f"🔗 {item['url']} → {item['lang']}")
+
+
+ 
